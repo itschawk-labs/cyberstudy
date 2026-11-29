@@ -1,5 +1,76 @@
 <section class="panel">
 <div class="panel-heading"><div><div class="eyebrow">CYBERSTUDY / {{kind | uppercase}}</div><h2>{{config.title}}</h2><p class="muted">{{config.intro}}</p></div><span class="pill">MongoDB CRUD</span></div>
+<section *ngIf="kind==='resources'" class="youtube-search">
+  <h3>Find Videos on YouTube</h3>
+
+  <p class="muted">
+    Search for cybersecurity videos and save useful results directly to Learning Resources.
+  </p>
+
+  <form (ngSubmit)="searchYouTube()">
+    <label for="youtubeQuery">Search YouTube</label>
+
+    <input
+      id="youtubeQuery"
+      type="search"
+      name="youtubeQuery"
+      [(ngModel)]="youtubeQuery"
+      maxlength="120"
+      placeholder="e.g., Wireshark beginner tutorial"
+    />
+
+    <button type="submit" [disabled]="youtubeSearching">
+      {{youtubeSearching ? 'Searching...' : 'Search'}}
+    </button>
+  </form>
+
+  <p *ngIf="youtubeSearching" class="muted">
+    Searching YouTube...
+  </p>
+
+  <p *ngIf="youtubeError" class="error" role="alert">
+    {{youtubeError}}
+  </p>
+
+  <p *ngIf="youtubeNotice" class="success" role="status">
+    {{youtubeNotice}}
+  </p>
+
+  <div *ngIf="youtubeVideos.length > 0">
+    <article *ngFor="let video of youtubeVideos" class="record">
+      <img
+        [src]="video.thumbnail"
+        [alt]="'Thumbnail for ' + video.title"
+      />
+
+      <h4>{{video.title}}</h4>
+
+      <p>
+        <strong>Channel:</strong> {{video.channel}}
+      </p>
+
+      <p>{{video.description}}</p>
+
+      <div class="actions">
+        <a
+          [href]="video.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open on YouTube
+        </a>
+
+        <button
+          type="button"
+          (click)="saveYouTubeVideo(video)"
+          [disabled]="savingVideoId !== null"
+        >
+          {{savingVideoId === video.videoId ? 'Saving...' : 'Save to Learning Resources'}}
+        </button>
+      </div>
+    </article>
+  </div>
+</section>
 <div class="columns"><form [formGroup]="form" (ngSubmit)="save()" novalidate>
 <h3>{{editingId ? 'Update record' : 'Create record'}}</h3><p class="muted">Fields marked * are required.</p>
 <div *ngFor="let field of config.fields"><label [for]="field.key">{{field.label}}{{field.required?' *':''}}</label>
