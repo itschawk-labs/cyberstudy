@@ -46,22 +46,14 @@ savingVideoId:string|null=null;
       this.entries = entries;
       this.cdr.detectChanges();
     },
-    error:(err)=>{
-  console.log('YouTube search error:', err);
-
-  if(err.status===503){
-    this.youtubeError='YouTube search is currently unavailable because the API is not configured.';
-  } else if(err.status===400){
-    this.youtubeError='Enter a valid search term between 1 and 120 characters.';
-  } else {
-    this.youtubeError='YouTube search failed. Please try again.';
-  }
-
-  this.youtubeSearching=false;
-  this.cdr.detectChanges();
-}
+    error: () => {
+      this.error = 'Unable to load records. Check your API and MongoDB connection.';
+      this.cdr.detectChanges();
+    }
   });
 }
+
+
  save():void {if(this.form.invalid){this.form.markAllAsTouched();this.notice='Complete all required fields.';return;}
  if(this.busy)return;const data=this.form.getRawValue();this.busy=true;this.error='';
  const request=this.editingId?this.api.update(this.kind,this.editingId,data):this.api.create(this.kind,data);
