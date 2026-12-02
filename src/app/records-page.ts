@@ -57,13 +57,13 @@ savingVideoId:string|null=null;
  save():void {if(this.form.invalid){this.form.markAllAsTouched();this.notice='Complete all required fields.';return;}
  if(this.busy)return;const data=this.form.getRawValue();this.busy=true;this.error='';
  const request=this.editingId?this.api.update(this.kind,this.editingId,data):this.api.create(this.kind,data);
- request.subscribe({next:()=>{this.notice=this.editingId?'Updated in MongoDB.':'Saved in MongoDB.';this.cancel();this.load();this.busy=false;},error:()=>{this.error='Save failed; verify your inputs and connection.';this.busy=false;}});
+ request.subscribe({next:()=>{this.notice=this.editingId?'Updated in MongoDB.':'Saved in MongoDB.';this.cancel();this.load();this.busy=false;},error:()=>{this.error='Save failed; verify your inputs and connection.';this.busy=false;this.cdr.detectChanges();}});
  }
  edit(entry:Entry):void {this.editingId=entry._id;this.pendingDeleteId=null;const values:Record<string,string>={};
  for(const f of this.config.fields)values[f.key]=entry[f.key]||'';this.form.patchValue(values);window.scrollTo({top:0,behavior:'smooth'});}
  askDelete(id:string):void{this.pendingDeleteId=id;}
  confirmDelete():void {if(!this.pendingDeleteId||this.busy)return;const id=this.pendingDeleteId;this.busy=true;
- this.api.delete(this.kind,id).subscribe({next:()=>{if(this.editingId===id)this.cancel();this.pendingDeleteId=null;this.notice='Deleted from MongoDB.';this.load();this.busy=false;},error:()=>{this.error='Delete failed.';this.busy=false;}});}
+ this.api.delete(this.kind,id).subscribe({next:()=>{if(this.editingId===id)this.cancel();this.pendingDeleteId=null;this.notice='Deleted from MongoDB.';this.load();this.busy=false;},error:()=>{this.error='Delete failed.';this.busy=false;this.cdr.detectChanges();}});}
  cancel():void{this.editingId=null;this.pendingDeleteId=null;this.form.reset();}
 searchYouTube():void {
   const query=this.youtubeQuery.trim();
