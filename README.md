@@ -1,32 +1,154 @@
-# CyberStudy — IT 6203, Milestone 2 (Group 5)
+# CyberStudy — IT 6203 Milestone 3 (Group 5)
 
-Integrated Angular frontend, Express API, MongoDB persistence; three routed components: Study Topics, Lab Tracker, Learning Resources.
+CyberStudy is a web application that helps cybersecurity students organize study topics, track hands-on lab exercises, and keep a collection of learning resources.
 
-## Run locally
-1. Install Node.js and npm. Configure an Atlas cluster, database user, and IP access list, or use local MongoDB.
-2. In `server/`: `npm install`; copy `.env.example` to `.env`; edit `MONGODB_URI` to point to YOUR database (including `/cyberstudy`).
-3. In `server/`: `npm start`. Verify http://localhost:8000/api/health reports a connected database.
-4. In another terminal in the project root: `npm install` then `npm start`.
-5. Open http://localhost:4200 and test all three routes: `/topics`, `/labs`, `/resources`.
+It is built on the MEAN stack (MongoDB, Express.js, Angular, Node.js). Milestone 3 adds a third-party integration with **YouTube Data API v3**, so users can search for educational videos and save them as Learning Resources.
 
-The Angular development server forwards `/api` to Express using `proxy.conf.json`.
+## 1. Features
 
-## Windows/VPN DNS workaround
-Only if Node.js raises `querySrv ECONNREFUSED` but an SRV query to 8.8.8.8 succeeds, set `DNS_SERVERS=8.8.8.8` in your PRIVATE `server/.env`. This applies to the Node process and does not alter system DNS. Don't hardcode or commit your personal DNS setting or credentials.
+The application has three integrated components, reached from the navigation bar:
 
-## Verification status (November 11, 2026)
-- Chad verified Express/MongoDB API Create, Read, Update and Delete for all three collections.
-- Marcianna reported browser CRUD, required-field validation, navigation, persistence after reload, and a successful Angular production build using her change-detection fix.
-- Chad ran `npm run build` successfully on the merged project and demonstrated Study Topics Create, Update and Delete on the merged frontend (screenshots provided in the team conversation).
-- Recheck browser CRUD for Lab Tracker and Learning Resources against the final GitHub version before submitting; report only confirmed test results.
-- The source ZIP is not itself proof of GitHub publication or D2L submission.
+| Component | Route | What it does |
+|---|---|---|
+| Study Topics | `/topics` | Create, view, update and delete study topics with category, difficulty, status, description and notes |
+| Lab Tracker | `/labs` | Create, view, update and delete lab entries with related topic, tools used, lab date, completion status and notes |
+| Learning Resources | `/resources` | Create, view, update and delete resources (article, video, documentation, tutorial, course, website) with links and notes; includes YouTube search |
 
-## Group responsibilities
-- Chad Hawkins — Backend/MongoDB, API integration, API testing and GitHub final integration.
-- Marcianna Newell — Frontend review and fixes, navigation and form behavior, UX consistency, real application screenshots and PDF report.
-- The original proposal also assigned Learning Resources to Jamil Beauge. Do not imply an absent member performed unverified work.
+**YouTube Data API v3 integration** (on the Learning Resources page):
 
-## Submission
-`IT6203_M2_Group5.pdf`: original approved scope table, real screenshots of UI/navigation and CRUD per component, GitHub URL. Include the GitHub URL as a submission comment. Third-party API is not required for Milestone 2.
+- Search YouTube for videos (1–120 characters).
+- Each result shows the thumbnail, title, channel, description and a link to open the video on YouTube.
+- **Save to Learning Resources** stores the video in MongoDB as a `Video` resource, with the video URL as the link and the channel recorded in the notes.
 
-**Security:** Never commit any `.env` file, Atlas URI with credentials, or `node_modules`. The supplied `server/.env.example` contains placeholders only.
+**Validation and error handling:**
+
+- Required fields are checked in the Angular forms and again by the Express API.
+- The API ignores unknown fields, rejects non-text values and non-`http(s)` resource links, and returns clear error messages.
+- If MongoDB is unavailable, the API returns HTTP 503 and the interface shows a connection error instead of failing silently.
+- If the YouTube API key is missing or a search fails, the search panel shows a user-friendly message.
+- Records are deleted only after a confirmation step.
+
+## 2. Architecture
+
+| Layer | Technology | Location |
+|---|---|---|
+| Frontend | Angular 22 (standalone components, reactive forms, router), TypeScript, HTML, CSS | `src/` |
+| Backend | Node.js, Express.js | `server/index.js` |
+| Database | MongoDB Atlas via Mongoose | configured by `MONGODB_URI` |
+| Third-party API | YouTube Data API v3 (`search` endpoint) | called only from the Express server |
+
+```
+Browser (Angular, http://localhost:4200)
+   │  /api/* requests
+   ▼
+Angular dev-server proxy (proxy.conf.json)
+   ▼
+Express API (http://localhost:8000)
+   ├── /api/topics, /api/labs, /api/resources ──► MongoDB Atlas
+   └── /api/youtube/search ─────────────────────► YouTube Data API v3
+```
+
+The YouTube API key is read from the server's private `.env` file and is never sent to the browser.
+
+### API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Reports whether the database is connected |
+| GET | `/api/{topics,labs,resources}` | List records (newest first) |
+| POST | `/api/{topics,labs,resources}` | Create a record |
+| PUT | `/api/{topics,labs,resources}/:id` | Update a record |
+| DELETE | `/api/{topics,labs,resources}/:id` | Delete a record |
+| GET | `/api/youtube/search?q=term` | Search YouTube (returns up to 5 videos) |
+
+## 3. Repository
+
+- **GitHub:** https://github.com/itschawk-labs/cyberstudy
+- **Final Milestone 3 source branch:** `milestone-3` — https://github.com/itschawk-labs/cyberstudy/tree/milestone-3
+
+## 4. Requirements
+
+- Node.js 22 or newer (the server uses built-in `fetch` and `AbortSignal.timeout`) and npm
+- A MongoDB Atlas cluster with a database user and your IP address on the Atlas network access list (a local MongoDB instance also works)
+- A Google Cloud API key with **YouTube Data API v3** enabled
+
+## 5. Configuration
+
+### MongoDB Atlas
+
+1. In Atlas, create (or reuse) a cluster and a database user.
+2. Under **Network Access**, add your current IP address.
+3. Copy the cluster's connection string and add the database name `cyberstudy` to it, e.g. `mongodb+srv://<user>:<password>@<cluster-host>/cyberstudy`.
+
+### YouTube Data API v3 key
+
+1. In the Google Cloud Console, create or select a project.
+2. Enable **YouTube Data API v3** for that project.
+3. Create an API key under **APIs & Services → Credentials**, and restrict it to YouTube Data API v3.
+
+Each search uses YouTube API quota (100 units per search against the default daily quota).
+
+### Environment variables
+
+From the `server/` folder, copy `.env.example` to `.env` and fill in your own values. The `.env` file is private and is excluded by `.gitignore`.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | Yes | MongoDB connection string, including the `/cyberstudy` database name |
+| `YOUTUBE_API_KEY` | Yes, for video search | Private YouTube Data API v3 key; without it, search returns a "not configured" message |
+| `PORT` | No | Express server port (default `8000`) |
+| `CLIENT_ORIGIN` | No | Origin allowed by CORS (default `http://localhost:4200`) |
+| `DNS_SERVERS` | No | Only for the Windows/VPN DNS workaround below |
+
+## 6. Running locally
+
+Use two terminals.
+
+**Terminal 1 — Express API (from `server/`):**
+
+```bash
+cd server
+npm install
+cp .env.example .env    # then edit .env with your own values
+npm start
+```
+
+The console should print `CyberStudy API listening on localhost:8000` and `MongoDB connected`. Open http://localhost:8000/api/health — it should report `"database": "connected"`.
+
+**Terminal 2 — Angular frontend (from the repository root):**
+
+```bash
+npm install
+npm start
+```
+
+`npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards every `/api` request from the Angular dev server to Express on port 8000, so the frontend needs no hard-coded server URL.
+
+Open http://localhost:4200 and use the navigation bar to visit **Study Topics**, **Lab Tracker** and **Learning Resources**.
+
+To build the frontend for production: `npm run build`.
+
+### Windows/VPN DNS workaround
+
+Only if Node.js reports `querySrv ECONNREFUSED` for an Atlas `mongodb+srv://` URI while an SRV lookup to 8.8.8.8 succeeds, set `DNS_SERVERS=8.8.8.8` in your private `server/.env`. This affects only the Node process and does not change system DNS.
+
+## 7. Testing status
+
+**Reported by the team (manual browser testing):** Create, Read, Update and Delete on all three components; persistence in MongoDB Atlas after reload; YouTube search and saving a result to Learning Resources; required-field validation; navigation; and communication between the Angular frontend and Express backend.
+
+**Automated checks on the integration branch:** `npm ci`, `npm run build` (Angular production build), `node --check server/index.js` and `git diff --check` all passed. Save and delete error messages were checked in a headless browser against simulated API failures.
+
+**Still to confirm on the final merged `milestone-3` commit:** a full browser run-through against MongoDB Atlas and the live YouTube API.
+
+## 8. Security
+
+- Never commit `server/.env`, an Atlas connection string with credentials, an API key, or `node_modules`. `.gitignore` excludes all `.env` files except `.env.example`.
+- `server/.env.example` contains placeholders only.
+- The YouTube API key stays on the server; the browser only calls `/api/youtube/search`.
+- Use your own Atlas database user and API key, and restrict the API key to YouTube Data API v3.
+
+## 9. Team
+
+- **Chad Hawkins** — Backend (Express/MongoDB), YouTube Data API v3 integration, API testing, GitHub integration.
+- **Marcianna Newell** — Angular frontend, including the YouTube search and save interface, navigation and form behavior, UX consistency, and application screenshots.
+- The original proposal also assigned Learning Resources to Jamil Beauge.
