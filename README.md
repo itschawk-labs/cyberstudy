@@ -134,11 +134,18 @@ Only if Node.js reports `querySrv ECONNREFUSED` for an Atlas `mongodb+srv://` UR
 
 ## 7. Testing status
 
-**Reported by the team (manual browser testing):** Create, Read, Update and Delete on all three components; persistence in MongoDB Atlas after reload; YouTube search and saving a result to Learning Resources; required-field validation; navigation; and communication between the Angular frontend and Express backend.
+**Manual functional and integration testing (December 2–3, 2026)** was performed on the merged `milestone-3` code, running locally against MongoDB Atlas and the live YouTube Data API, and recorded on video by both team members:
 
-**Automated checks on the integration branch:** `npm ci`, `npm run build` (Angular production build), `node --check server/index.js` and `git diff --check` all passed. Save and delete error messages were checked in a headless browser against simulated API failures.
+- Create, Read, Update and Delete in Study Topics, Lab Tracker and Learning Resources, with each create, update and delete verified in the MongoDB Atlas Data Explorer.
+- Persistence after a full browser refresh.
+- Required-field validation in all three components.
+- YouTube search, empty-search validation, saving a result to Learning Resources, and error messages for a failed save and an unavailable database.
+- Navigation between components, and Angular–Express communication verified in the browser Network tab.
 
-**Still to confirm on the final merged `milestone-3` commit:** a full browser run-through against MongoDB Atlas and the live YouTube API.
+All tests passed. Test tables and screenshots are in the Milestone 3 lab report.
+
+**Automated checks on the integration branch:** `npm ci`, `npm run build` (Angular production build), `node --check server/index.js` and `git diff --check` all passed. Automated Vitest unit tests were not implemented (optional for Milestone 3).
+
 
 ## 8. Security
 
